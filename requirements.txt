@@ -1,0 +1,15 @@
+# VibeVoice 1.5B — RunPod Serverless Dependencies
+# torch is provided by the RunPod base image (pytorch:2.8.0)
+transformers==4.51.3
+accelerate
+diffusers
+soundfile
+numpy
+scipy
+librosa
+numba
+llvmlite
+ml-collections
+absl-py
+runpod
+huggingface_hub
