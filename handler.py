@@ -148,29 +148,27 @@ def handler(job):
         if not outputs.speech_outputs or len(outputs.speech_outputs) == 0:
             return {"error": "No speech output generated"}
 
-        # Convert to numpy
-        audio = outputs.speech_outputs[0]
-        if isinstance(audio, torch.Tensor):
-            audio = audio.cpu().float().numpy()
-        if audio.ndim > 1:
-            audio = audio.squeeze()
+        # Use processor's save_audio (matches local pipeline exactly)
+        tmp_out = tempfile.NamedTemporaryFile(
+            suffix=".wav", delete=False, prefix="vv_output_"
+        )
+        tmp_out.close()
+        tmp_files.append(tmp_out.name)
 
-        # Save as 24kHz PCM s16le WAV (matches export pipeline normalization target)
+        vv_processor.save_audio(
+            outputs.speech_outputs[0],
+            output_path=tmp_out.name,
+            sampling_rate=24000,
+            normalize=False,
+        )
+
+        with open(tmp_out.name, "rb") as f:
+            audio_b64 = base64.b64encode(f.read()).decode()
+
+        # Get duration from the saved file
         import soundfile as sf
-
-        # Scale to int16 range
-        peak = np.abs(audio).max()
-        if peak > 0:
-            audio_scaled = audio / peak * 32767
-        else:
-            audio_scaled = audio
-        audio_int16 = audio_scaled.astype(np.int16)
-
-        buf = io.BytesIO()
-        sf.write(buf, audio_int16, 24000, format="WAV", subtype="PCM_16")
-        audio_b64 = base64.b64encode(buf.getvalue()).decode()
-
-        duration = len(audio_int16) / 24000.0
+        info = sf.info(tmp_out.name)
+        duration = info.duration
 
         return {
             "audio_b64": audio_b64,
