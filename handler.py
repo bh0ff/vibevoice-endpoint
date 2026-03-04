@@ -125,10 +125,13 @@ def handler(job):
             if torch.is_tensor(v):
                 inputs[k] = v.to("cuda")
 
-        # Compute max_new_tokens if not specified
-        if not max_new_tokens:
+        # max_new_tokens: if explicitly None or missing, no cap (natural EOS).
+        # Scene-level batching provides full context, so the model stops naturally.
+        # Only apply a default cap if max_new_tokens is explicitly 0 or negative.
+        if max_new_tokens is not None and max_new_tokens <= 0:
             word_count = len(text.split())
             max_new_tokens = max(2000, word_count * 50)
+        # If None → model generates until EOS (matches known-good render)
 
         # Generate
         torch.manual_seed(seed)
